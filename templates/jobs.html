@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}Jobs - RAG Studio{% endblock %}
+{% block header_title %}Create New Job{% endblock %}
+
+{% block content %}
+<div class="container mx-auto max-w-2xl card p-8">
+    <h2 class="text-2xl font-bold text-gray-800 mb-6">Job Configuration</h2>
+    <form id="new-job-form">
+        <div class="mb-6">
+            <label for="model-select" class="block text-sm font-medium text-gray-700 mb-2">Select LLM Model</label>
+            <select id="model-select" name="model"
+                class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-200">
+                <!-- Options populated by JavaScript -->
+            </select>
+        </div>
+
+        <div id="api-key-container" class="mb-6 hidden">
+            <label for="api-key-input" class="block text-sm font-medium text-gray-700 mb-2">API Key</label>
+            <input type="password" id="api-key-input" name="api_key" placeholder="Enter your API key"
+                class="w-full px-3 py-2 text-gray-800 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-200">
+        </div>
+
+        <div class="mb-6">
+            <label for="pdf-upload" class="block text-sm font-medium text-gray-700 mb-2">Upload PDFs</label>
+            <input type="file" id="pdf-upload" name="pdf_file" accept=".pdf" required
+                class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100 cursor-pointer rounded-full">
+        </div>
+
+        <div class="flex justify-end">
+            <button type="submit" id="create-job-btn"
+                class="px-6 py-3 bg-indigo-600 text-white font-semibold rounded-full shadow-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition duration-200">
+                Create Job
+            </button>
+        </div>
+    </form>
+
+    <div id="loading-modal"
+        class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white p-6 rounded-lg shadow-xl flex items-center space-x-4">
+            <svg class="animate-spin h-5 w-5 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none"
+                viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                </path>
+            </svg>
+            <p class="text-gray-700 font-medium">Creating job...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    const modelSelect = document.getElementById('model-select');
+    const apiKeyContainer = document.getElementById('api-key-container');
+    const apiKeyInput = document.getElementById('api-key-input');
+    const newJobForm = document.getElementById('new-job-form');
+    const pdfUploadInput = document.getElementById('pdf-upload');
+    const loadingModal = document.getElementById('loading-modal');
+
+    function showLoading(show) {
+        loadingModal.classList.toggle('hidden', !show);
+    }
+
+    async function fetchModels() {
+        try {
+            const response = await fetch('/api/models');
+            const models = await response.json();
+            modelSelect.innerHTML = '';
+            for (const modelKey in models) {
+                const option = document.createElement('option');
+                option.value = modelKey;
+                option.textContent = models[modelKey].display_name;
+                option.setAttribute('data-provider', models[modelKey].provider);
+                modelSelect.appendChild(option);
+            }
+            updateApiKeyInput();
+        } catch (error) {
+            console.error('Failed to fetch models:', error);
+        }
+    }
+
+    function updateApiKeyInput() {
+        const selectedOption = modelSelect.options[modelSelect.selectedIndex];
+        const provider = selectedOption.getAttribute('data-provider');
+        if (provider === 'OpenAI' || provider === 'Google' || provider === 'HuggingFace') {
+            apiKeyContainer.classList.remove('hidden');
+            apiKeyInput.placeholder = `Enter your ${provider} API key`;
+        } else {
+            apiKeyContainer.classList.add('hidden');
+        }
+    }
+
+    modelSelect.addEventListener('change', updateApiKeyInput);
+
+    newJobForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const file = pdfUploadInput.files[0];
+        const apiKey = apiKeyInput.value.trim();
+        const model = modelSelect.value;
+        const provider = modelSelect.options[modelSelect.selectedIndex].getAttribute('data-provider');
+
+        if ((provider === 'OpenAI' || provider === 'Google' || provider === 'HuggingFace') && !apiKey) {
+            alert('Please enter your API key to proceed.');
+            return;
+        }
+        if (!file) {
+            alert('Please upload a PDF file.');
+            return;
+        }
+
+        showLoading(true);
+
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('api_key', apiKey);
+        formData.append('model_name', model);
+
+        try {
+            const uploadResponse = await fetch('/api/upload_pdf', {
+                method: 'POST',
+                body: formData,
+            });
+            const uploadData = await uploadResponse.json();
+
+            if (uploadResponse.ok) {
+                const createJobResponse = await fetch('/api/create_job', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        file_name: file.name,
+                        model_name: model,
+                        api_key: apiKey
+                    })
+                });
+                const createJobData = await createJobResponse.json();
+
+                if (createJobResponse.ok) {
+                    alert(`Job created successfully! Job Name: ${createJobData.job.name}`);
+                    window.location.href = '/'; // Redirect to dashboard
+                } else {
+                    alert(`Job creation failed: ${createJobData.detail}`);
+                }
+            } else {
+                alert(`Upload failed: ${uploadData.detail}`);
+            }
+        } catch (error) {
+            console.error('Error creating job:', error);
+            alert('An error occurred. Please check the console.');
+        } finally {
+            showLoading(false);
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', fetchModels);
+</script>
+{% endblock %}

@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Playground | RAG Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a1a2e;
+        }
+
+        .sidebar {
+            background-color: #162441;
+        }
+
+        .main-content {
+            background-color: #1a1a2e;
+        }
+
+        .card {
+            background-color: #1e2a47;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card-header {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .chat-message {
+            background-color: #2a3a5a;
+        }
+
+        .user-message {
+            background-color: #3b82f6;
+        }
+
+        .input-group {
+            background-color: #1e2a47;
+        }
+
+        input,
+        select,
+        textarea {
+            background-color: #1a1a2e;
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="flex h-screen text-gray-200">
+        <!-- Sidebar -->
+        <div class="sidebar w-64 p-6 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center mb-8">
+                    <div
+                        class="bg-indigo-500 rounded-full w-10 h-10 flex items-center justify-center text-white font-bold">
+                        RAG</div>
+                    <span class="ml-3 text-xl font-bold">RAG Studio</span>
+                </div>
+                <nav class="space-y-2">
+                    <a href="/" class="flex items-center p-3 rounded-lg hover:bg-indigo-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path
+                                d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
+                        </svg>
+                        <span class="ml-3">Dashboard</span>
+                    </a>
+                    <a href="/jobs" class="flex items-center p-3 rounded-lg hover:bg-indigo-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd"
+                                d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                                clip-rule="evenodd" />
+                        </svg>
+                        <span class="ml-3">Jobs</span>
+                    </a>
+                    <a href="/playground" class="flex items-center p-3 rounded-lg bg-indigo-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path
+                                d="M4 4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-3.333a2 2 0 01-1.416-.584l-1.334-1.333A2 2 0 009.333 2H8.667a2 2 0 00-1.416.584l-1.334 1.333A2 2 0 014 4z" />
+                        </svg>
+                        <span class="ml-3">Playground</span>
+                    </a>
+                </nav>
+            </div>
+            <div class="text-xs text-gray-500">
+                &copy; 2023 RAG Studio. All rights reserved.
+            </div>
+        </div>
+
+        <!-- Main content -->
+        <div class="main-content flex-1 p-8 overflow-y-auto">
+            <h1 class="text-3xl font-bold text-white mb-6">Playground</h1>
+            <div class="card p-6 rounded-xl flex-1 flex flex-col h-full max-h-[85vh]">
+                <h2 class="text-xl font-semibold mb-4">Chat with your documents</h2>
+
+                <!-- PDF Selection Dropdown -->
+                <div class="mb-4">
+                    <label for="pdfSelect" class="block text-sm font-medium text-gray-400 mb-1">Select a processed
+                        PDF</label>
+                    <select id="pdfSelect" class="w-full rounded-md p-2">
+                        <option value="">-- Select a PDF --</option>
+                    </select>
+                </div>
+
+                <!-- LLM Model Selection -->
+                <div class="flex space-x-4 mb-4">
+                    <select id="modelSelect" class="w-1/2 rounded-lg p-3">
+                        <option value="">-- Select LLM Model --</option>
+                    </select>
+                    <input type="password" id="apiKeyInput" placeholder="API Key" class="w-1/2 p-3 rounded-lg hidden">
+                </div>
+
+                <!-- Chat History -->
+                <div id="chatHistory" class="flex-1 overflow-y-auto space-y-4 p-4 rounded-lg bg-gray-800">
+                    <!-- Chat messages will be appended here -->
+                </div>
+
+                <!-- Input form -->
+                <div class="mt-4 flex space-x-2 items-center">
+                    <textarea id="questionInput" class="flex-1 p-3 rounded-lg resize-none focus:outline-none" rows="1"
+                        placeholder="Ask a question about the PDF..."></textarea>
+                    <button id="askBtn"
+                        class="bg-indigo-600 text-white p-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                        </svg>
+                    </button>
+                    <button id="clearBtn"
+                        class="bg-gray-600 text-white p-3 rounded-lg font-semibold hover:bg-gray-700 transition-colors shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Modal -->
+    <div id="loadingModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden">
+        <div class="bg-gray-800 p-6 rounded-lg text-white text-center">
+            <div class="animate-spin rounded-full h-8 w-8 border-4 border-gray-600 border-t-indigo-500 mx-auto mb-4">
+            </div>
+            <span>Processing your request...</span>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const pdfSelect = document.getElementById('pdfSelect');
+            const modelSelect = document.getElementById('modelSelect');
+            const apiKeyInput = document.getElementById('apiKeyInput');
+            const questionInput = document.getElementById('questionInput');
+            const askBtn = document.getElementById('askBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const chatHistoryEl = document.getElementById('chatHistory');
+            const loadingModal = document.getElementById('loadingModal');
+
+            let currentPdf = null;
+
+            // Fetch processed PDFs and populate the dropdown
+            async function fetchPDFs() {
+                try {
+                    const response = await fetch('/api/pdfs');
+                    const data = await response.json();
+                    if (data.pdfs && data.pdfs.length > 0) {
+                        pdfSelect.innerHTML = '<option value="">-- Select a PDF --</option>';
+                        data.pdfs.forEach(pdf => {
+                            const option = document.createElement('option');
+                            option.value = pdf.name;
+                            option.textContent = pdf.name;
+                            pdfSelect.appendChild(option);
+                        });
+                    }
+                } catch (error) {
+                    console.error('Error fetching PDFs:', error);
+                }
+            }
+
+            // Fetch models and populate the dropdown
+            async function fetchModels() {
+                try {
+                    const response = await fetch('/api/models');
+                    const models = await response.json();
+                    modelSelect.innerHTML = '<option value="">-- Select LLM Model --</option>';
+                    models.forEach(model => {
+                        const option = document.createElement('option');
+                        option.value = model.name;
+                        option.textContent = model.display_name;
+                        option.dataset.provider = model.provider;
+                        modelSelect.appendChild(option);
+                    });
+                } catch (error) {
+                    console.error('Error fetching models:', error);
+                }
+            }
+
+            // Fetch chat history for the selected PDF
+            async function fetchHistory(file_name) {
+                try {
+                    const response = await fetch('/api/history', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ file_name: file_name })
+                    });
+                    const data = await response.json();
+                    chatHistoryEl.innerHTML = '';
+                    if (data.history) {
+                        data.history.forEach(entry => {
+                            displayMessage(entry.question, 'user-message');
+                            displayMessage(entry.answer, 'chat-message');
+                        });
+                    }
+                } catch (error) {
+                    console.error('Error fetching history:', error);
+                }
+            }
+
+            // Event listener for PDF selection
+            pdfSelect.addEventListener('change', (e) => {
+                currentPdf = e.target.value;
+                if (currentPdf) {
+                    fetchHistory(currentPdf);
+                } else {
+                    chatHistoryEl.innerHTML = '';
+                }
+            });
+
+            // Event listener for model selection
+            modelSelect.addEventListener('change', () => {
+                const selectedOption = modelSelect.options[modelSelect.selectedIndex];
+                const provider = selectedOption.dataset.provider;
+                if (provider === 'OpenAI' || provider === 'Google' || provider === 'HuggingFace') {
+                    apiKeyInput.classList.remove('hidden');
+                    apiKeyInput.placeholder = `Enter your ${provider} API key`;
+                } else {
+                    apiKeyInput.classList.add('hidden');
+                }
+            });
+
+            function displayMessage(text, className) {
+                const messageContainer = document.createElement('div');
+                messageContainer.className = `p-3 rounded-xl max-w-lg ${className}`;
+                messageContainer.textContent = text;
+                chatHistoryEl.appendChild(messageContainer);
+                chatHistoryEl.scrollTop = chatHistoryEl.scrollHeight;
+            }
+
+            // Event listener for the "Ask" button
+            askBtn.addEventListener('click', async () => {
+                const file_name = pdfSelect.value;
+                const question = questionInput.value.trim();
+                const model_name = modelSelect.value;
+                const apiKey = apiKeyInput.value.trim();
+
+                if (!file_name) {
+                    alert('Please select a PDF first.');
+                    return;
+                }
+                if (!question) {
+                    alert('Please enter a question.');
+                    return;
+                }
+                if (!model_name) {
+                    alert('Please select an LLM model.');
+                    return;
+                }
+                const selectedProvider = modelSelect.options[modelSelect.selectedIndex].dataset.provider;
+                if ((selectedProvider === 'OpenAI' || selectedProvider === 'Google' || selectedProvider === 'HuggingFace') && !apiKey) {
+                    alert(`Please enter your ${selectedProvider} API key.`);
+                    return;
+                }
+
+                displayMessage(question, 'user-message');
+                questionInput.value = '';
+                loadingModal.classList.remove('hidden');
+
+                try {
+                    const response = await fetch('/api/ask', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            file_name: file_name,
+                            question: question,
+                            model_name: model_name,
+                            api_key: apiKey
+                        })
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        displayMessage(data.answer, 'chat-message');
+                    } else {
+                        displayMessage(`Error: ${data.detail}`, 'chat-message');
+                    }
+                } catch (error) {
+                    displayMessage('An unexpected error occurred.', 'chat-message');
+                    console.error('Error:', error);
+                } finally {
+                    loadingModal.classList.add('hidden');
+                }
+            });
+
+            // Event listener for the "Clear" button
+            clearBtn.addEventListener('click', async () => {
+                const file_name = pdfSelect.value;
+                if (!file_name) {
+                    alert('Please select a PDF first.');
+                    return;
+                }
+
+                if (confirm('Are you sure you want to clear the chat history for this PDF?')) {
+                    try {
+                        const response = await fetch('/api/clear_history', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ file_name: file_name })
+                        });
+                        const data = await response.json();
+                        if (data.success) {
+                            chatHistoryEl.innerHTML = '';
+                            alert(data.message);
+                        } else {
+                            alert('Failed to clear history.');
+                        }
+                    } catch (error) {
+                        console.error('Error:', error);
+                        alert('An error occurred while clearing history.');
+                    }
+                }
+            });
+
+            // Initial fetches
+            fetchPDFs();
+            fetchModels();
+        });
+    </script>
+</body>
+
+</html>

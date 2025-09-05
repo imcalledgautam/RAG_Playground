@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}RAG Studio{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f9;
+        }
+
+        .sidebar {
+            background-color: #2e3b5e;
+            color: #d1d5db;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1.5rem;
+            color: #d1d5db;
+            transition: all 0.2s;
+            border-radius: 9999px;
+            margin-bottom: 0.5rem;
+        }
+
+        .nav-link.active {
+            background-color: #4f5a7d;
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .nav-link:hover:not(.active) {
+            background-color: #4f5a7d;
+            color: #ffffff;
+        }
+
+        .main-header {
+            background-color: #ffffff;
+        }
+
+        .card {
+            background-color: #ffffff;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .chat-message.user {
+            background-color: #d1fae5;
+            align-self: flex-end;
+            border-bottom-right-radius: 0;
+        }
+
+        .chat-message.bot {
+            background-color: #e5e7eb;
+            align-self: flex-start;
+            border-bottom-left-radius: 0;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 flex h-screen">
+
+    <!-- Sidebar -->
+    <aside class="sidebar w-64 flex flex-col p-4 shadow-xl">
+        <div class="flex items-center space-x-2 p-2 mb-6">
+            <svg class="h-10 w-10 text-indigo-400" xmlns="http://www.w3.org/2000/svg" fill="currentColor"
+                viewBox="0 0 24 24">
+                <path
+                    d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1 15h2v-6h-2v6zm0-8h2V7h-2v2z" />
+            </svg>
+            <span class="text-xl font-bold text-white">RAG Studio</span>
+        </div>
+        <nav class="flex-1">
+            <ul class="space-y-1">
+                <li>
+                    <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">
+                        <svg class="h-5 w-5 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                            <path
+                                d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z">
+                            </path>
+                        </svg>
+                        <span class="font-medium">Dashboard</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/jobs" class="nav-link {% if request.path == '/jobs' %}active{% endif %}">
+                        <svg class="h-5 w-5 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd"
+                                d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L13.586 4.172A2 2 0 0012.172 4H6zM12 7a1 1 0 011-1h2v4h-2a1 1 0 01-1-1V7z"
+                                clip-rule="evenodd"></path>
+                        </svg>
+                        <span class="font-medium">Jobs</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/playground" class="nav-link {% if request.path == '/playground' %}active{% endif %}">
+                        <svg class="h-5 w-5 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd"
+                                d="M11.972 5.617c-.452-.294-1.127-.05-1.39.462l-2.58 4.793-1.61-2.99c-.263-.488-.938-.732-1.39-.438l-.66.438c-.452.294-.715.865-.634 1.405l2.42 4.492c.16.297.43.513.743.588l.6.14c.313.075.632.048.917-.078l4.47-2.915c.57-.37.76-.98.66-1.603l-1.39-4.32z"
+                                clip-rule="evenodd"></path>
+                            <path d="M12 14a2 2 0 100-4 2 2 0 000 4z"></path>
+                        </svg>
+                        <span class="font-medium">Playground</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <header class="main-header shadow-sm p-4 border-b border-gray-200 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-gray-800">{% block header_title %}{% endblock %}</h1>
+            {% block header_buttons %}{% endblock %}
+        </header>
+        <main class="flex-1 overflow-x-hidden overflow-y-auto p-6">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+</body>
+
+</html>
